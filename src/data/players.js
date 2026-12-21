@@ -1,3 +1,4 @@
+import {IPL_STATS} from "./ipl-stats.js";
 import {IPL} from "./teams.js";
 import {RAW} from "./roster.js";
 // Identity data only. All statistics stay null until verified against a reliable source.
@@ -9,4 +10,6 @@ export const PLAYERS=RAW.split("\n").map(l=>{const[n,role,nat,b,w,t]=l.split("|"
  return{id,name:n,displayName:n,role,nationality:nat,overseas:nat!=="India",dob:null,battingStyle:BAT[b],bowlingStyle:BOWL[w],
  image:PHOTO_PATH+id+".webp",imageCredit:null,
  stats:Object.fromEntries(STAT_KEYS.map(k=>[k,null])),statsScope:"IPL career",statsSeason:null,statsSource:null,lastUpdated:null,verified:false,
- basePrice:null,previousPrice:null,previousFranchise:null,eligible:true,tier:+t}});
+ basePrice:null,previousPrice:null,previousTeams:null,eligible:true,tier:+t}});
+
+for(const p of PLAYERS){const s=IPL_STATS[p.id];if(!s)continue;Object.assign(p.stats,s.stats);p.previousTeams=s.previousTeams??null;p.statsSource=s.source??null;p.statsSeason=s.asOf??null;p.lastUpdated=s.checkedOn??null;p.verified=!!s.source}
