@@ -36,6 +36,12 @@ src/
 - Base prices are auction defaults, not official figures.
 - Missing photos fall back to initials and missing logos to a colour badge. The Import images button on the Players page also works, storing images in your browser only.
 
+## Real-time rooms
+Chat, presence and reactions use `src/services/realtime.js` over BroadcastChannel, which only syncs tabs of the same browser. To support people on different devices, replace that transport with a WebSocket client; the pages do not need to change. The auction itself still runs locally against AI.
+
+## Adding verified statistics
+Add entries to `src/data/ipl-stats.js` (format shown in the file). Only add numbers checked against a reliable source. Players without an entry show "—".
+
 ## Not built yet
-- Multiplayer: room codes and joining need a backend.
+- Cross-device multiplayer and a shared auction: need a backend.
 - Login, dashboard, auction wizard, analytics, leaderboard, host and admin pages.
