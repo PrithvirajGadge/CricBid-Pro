@@ -2,7 +2,7 @@ import {IPL_STATS} from "./ipl-stats.js";
 import {IPL} from "./teams.js";
 import {RAW} from "./roster.js";
 // Identity data only. All statistics stay null until verified against a reliable source.
-const PHOTO_PATH=import.meta.env.BASE_URL+"players/"; // put <player-id>.webp in public/players/
+const PHOTO_PATH=(import.meta.env?.BASE_URL??"/")+"players/"; // put <player-id>.webp in public/players/
 export const BAT={R:"Right-handed",L:"Left-handed"};
 export const BOWL={RF:"Right-arm fast",RFM:"Right-arm fast-medium",RM:"Right-arm medium",LF:"Left-arm fast",LFM:"Left-arm fast-medium",OB:"Right-arm off spin",LB:"Right-arm leg spin",SLA:"Left-arm orthodox",LWS:"Left-arm wrist spin","-":"Does not bowl regularly"};
 export const STAT_KEYS=["matches","runs","average","strikeRate","highestScore","hundreds","fifties","fours","sixes","wickets","bowlingAverage","economy","bestBowling"];

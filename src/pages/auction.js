@@ -1,60 +1,61 @@
-import {state} from "../state.js";
 import {app} from "../utils/dom.js";
-import {applyMode, baseOf, CFG} from "../config/modes.js";
+import {baseOf} from "../config/modes.js";
 import {cr, dash} from "../utils/format.js";
 import {esc} from "../utils/text.js";
-import {Engine} from "../engine/auction-engine.js";
-import {tn} from "../data/teams.js";
+import {IPL, tn} from "../data/teams.js";
+import {PLAYERS} from "../data/players.js";
 import {logo} from "../components/team-logo.js";
 import {photoHTML} from "../components/photo.js";
+import {winnerHTML} from "../components/winner-screen.js";
 import {registerAction} from "../ui/actions.js";
-import {REACTIONS, room, send, subscribe} from "../services/realtime.js";
+import {REACTIONS, net, rt, subscribe} from "../services/realtime.js";
 
-let A=null,tick=null,tab="upcoming",unsub=null;
+let A=null,ME=-1,tick=null,tab="upcoming",unsub=null,openTeams=null,openKey=null;
 const ROLES=["Batter","Bowler","All-rounder","Wicketkeeper"];
 const TABS=[["upcoming","Upcoming sets"],["sold","Sold"],["unsold","Unsold"],["history","History"]];
 const setOf=i=>Math.floor(i/5)+1;
-const pct=t=>Math.max(0,t/CFG.timer*100)+"%";
+const pct=t=>Math.max(0,t/A.cfg.timer*100)+"%";
 const clock=()=>"00:"+String(Math.max(A.t,0)).padStart(2,"0");
 const row=(p,right,sub)=>`<div class="item"><div class="th">${photoHTML(p)}</div><div><b>${p.displayName}</b><div class="tag">${sub}</div></div><div class="r num">${right}</div></div>`;
 const none=t=>`<div class="note">${t}</div>`;
 
 export function stopAuction(){clearInterval(tick);if(unsub)unsub();unsub=null}
-export function resetAuction(){A=null}
+const secs=()=>Math.ceil(Math.max(0,(A.endAt-Date.now())/1000));
+// Convert the server snapshot into the shape the page renders.
+function adapt(){
+  const r=net.room,s=r&&r.auction;
+  if(!s){A=null;return}
+  const by=id=>PLAYERS.find(p=>p.id===id);
+  ME=r.me??-1;
+  A={cfg:s.cfg,pool:s.pool.map(by),i:s.i,bid:s.bid,lead:s.lead,next:s.nextBid,purse:s.purse,owners:r.seats,
+    sq:s.squads.map(l=>l.map(x=>({p:by(x.id),price:x.price}))),unsold:s.unsold.map(by),hist:s.hist.map(h=>({...h,p:by(h.id)})),
+    endAt:Date.now()+s.remaining,busy:s.phase!=="bidding",done:s.phase==="done",
+    v:s.verdict?[s.verdict,s.verdict==="SOLD"?"var(--ok)":"var(--mu)"]:null};
+  A.t=secs();
+}
+function canBid(p){
+  return ME>=0&&!A.busy&&A.lead!==ME&&A.purse[ME]>=A.next&&!(p.overseas&&A.sq[ME].filter(x=>x.p.overseas).length>=A.cfg.overseasMax);
+}
 export function auction(){
-  if(!A||A.done){applyMode();A=Engine.init();A.unsold=[];A.hist=[];announce()}
-  unsub=subscribe(paint);paint();tick=setInterval(step,1000);
+  stopAuction();
+  const sync=()=>{adapt();if(!A){location.hash="#lobby";return}paint()};
+  unsub=subscribe(sync);adapt();
+  if(!A){location.hash="#lobby";return}
+  paint();tick=setInterval(tickUI,250);
 }
-function announce(){A.bid=baseOf(A.pool[A.i])}
-function bid(t){if(A.busy||A.done||!Engine.canBid(A,t))return;A.bid=Engine.next(A);A.lead=t;A.t=Math.max(A.t,8);paint()}
-function step(){
-  if(A.busy||A.done)return;A.t--;
-  if(A.t>2&&A.t<11){const m=Engine.aiMove(A);if(m!==null){bid(m);return}}
-  if(A.t<=0){close();return}
-  tickUI();
-}
-function tickUI(){ // update only the timer so buttons are never replaced mid-click
+function tickUI(){ // updates only the timer, so buttons are never replaced while being pressed
+  if(!A||A.done||A.busy)return;
+  const t=secs();if(t===A.t)return;A.t=t;
   const tm=document.getElementById("tm"),b=document.getElementById("tbi");
   if(!tm||!b)return;
-  tm.textContent=clock();tm.classList.toggle("low",A.t<=4);
-  const n=b.cloneNode();n.style.setProperty("--a",pct(A.t));n.style.setProperty("--b",pct(A.t-1));b.replaceWith(n);
-}
-function close(){
-  A.busy=true;const p=A.pool[A.i],cur=A;
-  if(A.lead===null){A.unsold.push(p);A.v=["UNSOLD","var(--mu)"]}
-  else{A.purse[A.lead]=+(A.purse[A.lead]-A.bid).toFixed(2);A.sq[A.lead].push({p,price:A.bid});A.hist.push({lot:A.i+1,p,team:A.lead,price:A.bid,base:baseOf(p)});A.v=["SOLD","var(--ok)"]}
-  paint();
-  setTimeout(()=>{
-    if(A!==cur)return;
-    A.v=null;A.i++;
-    if(A.i>=A.pool.length){A.done=true;paint();return}
-    Object.assign(A,Engine.lot());announce();A.busy=false;paint();
-  },2200);
+  tm.textContent=clock();tm.classList.toggle("low",t<=4);
+  const n=b.cloneNode();n.style.setProperty("--a",pct(t));n.style.setProperty("--b",pct(t-1));b.replaceWith(n);
 }
 function myTeam(){
-  const sq=A.sq[0],ov=sq.filter(x=>x.p.overseas).length;
-  return `<div class="glass"><div class="tag">My team · ${tn(0)}</div>
-<div class="kv"><span>Purse left</span><b class="num">${cr(A.purse[0])}</b></div><div class="kv"><span>Spent</span><span class="num">${cr(CFG.purse-A.purse[0])}</span></div><div class="kv"><span>Players</span><span class="num">${sq.length} · ${ov}/${CFG.overseasMax} overseas</span></div>
+  if(ME<0)return '<div class="glass"><div class="tag">Spectating</div><div class="note">You are watching this auction.</div></div>';
+  const sq=A.sq[ME],ov=sq.filter(x=>x.p.overseas).length;
+  return `<div class="glass"><div class="tag">My team · ${tn(ME)}</div>
+<div class="kv"><span>Purse left</span><b class="num">${cr(A.purse[ME])}</b></div><div class="kv"><span>Spent</span><span class="num">${cr(A.cfg.purse-A.purse[ME])}</span></div><div class="kv"><span>Players</span><span class="num">${sq.length} · ${ov}/${A.cfg.overseasMax} overseas</span></div>
 <div class="chips" style="margin:10px 0">${ROLES.map(r=>`<span class="chip">${r} ${sq.filter(x=>x.p.role===r).length}</span>`).join("")}</div>
 ${sq.length?sq.map(x=>row(x.p,cr(x.price),x.p.role)).join(""):none("No players yet. Win a bid to build your squad.")}</div>`;
 }
@@ -71,12 +72,20 @@ function tracker(){
 function paint(){
   if(location.hash!=="#auction")return;
   if(A.done){
-    const m=A.sq[0];
-    app.innerHTML=`<div class="glass" style="padding:28px;margin-top:20px"><h2>Auction complete</h2><p class="sub">You bought ${m.length} of ${A.pool.length} players. Purse left: ${cr(A.purse[0])}.</p>${m.length?m.map(x=>row(x.p,cr(x.price),x.p.role)).join(""):none("You did not win anyone this time.")}<div class="row" style="margin-top:18px"><button class="btn ac" data-act="play-again">Play again</button><a class="btn" href="#players">Players</a></div></div>`;
-    clearInterval(tick);return;
+    clearInterval(tick);
+    const res=net.room.results;
+    const bar=net.room.isHost?'<div class="row" style="margin:18px 0"><button class="btn ac" data-act="play-again">New round</button><a class="btn" href="#players">Players</a></div>':'<div class="note" style="margin:18px 0">Waiting for the host to start a new round.</div>';
+    if(res&&!res.error){
+      if(openKey!==res.computedAt){openKey=res.computedAt;openTeams=new Set([res.winners[0]??res.ranking[0].team])}
+      app.innerHTML=winnerHTML(res,ME,openTeams)+bar;
+    }else{
+      const m=A.sq[ME]||[];
+      app.innerHTML=`<div class="glass" style="padding:28px;margin-top:20px"><h2>Auction complete</h2><p class="sub">${res?"Results could not be calculated.":"Calculating results…"}</p>${m.length?m.map(x=>row(x.p,cr(x.price),x.p.role)).join(""):none("You did not win anyone this time.")}</div>`+bar;
+    }
+    return;
   }
-  const p=A.pool[A.i],can=!A.busy&&Engine.canBid(A,0);
-  const lbl=A.lead===0?"You lead":(!can&&!A.busy&&A.purse[0]>=Engine.next(A)?"Overseas limit reached":"Bid "+cr(Engine.next(A)));
+  const p=A.pool[A.i],can=canBid(p);
+  const lbl=ME<0?"Watching":A.lead===ME?"You lead":(!can&&!A.busy&&A.purse[ME]>=A.next?"Overseas limit reached":"Bid "+cr(A.next));
   const s=p.stats;
   app.innerHTML=`<div class="aucx"><div class="lot glass">
 <div class="tag" style="display:flex;justify-content:space-between"><span>Lot ${A.i+1} of ${A.pool.length} · Set ${setOf(A.i)}</span><b id="tm" class="num ${A.t<=4?"low":""}" style="font-size:16px">${clock()}</b></div>
@@ -89,11 +98,12 @@ ${photoHTML(p)}
 <button class="btn ac bidbtn" ${can?"":"disabled"} data-act="bid">${lbl}</button>
 <div class="verdict ${A.v?"show":""}"><h2 class="disp" style="color:${A.v?A.v[1]:""}">${A.v?A.v[0]:""}</h2></div></div>
 <div class="side">${myTeam()}${tracker()}
-<div class="glass"><div class="tag" style="margin-bottom:4px">Franchises</div>${state.teams.map((t,i)=>`<div class="fr ${A.lead===i?"lead":""}"><div class="tw">${logo(t)}<div>${t}${i===0?" (You)":""}<small>${A.sq[i].length} players</small></div></div><div class="num">${cr(A.purse[i])}</div></div>`).join("")}</div>
+<div class="glass"><div class="tag" style="margin-bottom:4px">Franchises</div>${IPL.map((t,i)=>`<div class="fr ${A.lead===i?"lead":""}"><div class="tw">${logo(t)}<div>${t}${i===ME?" (You)":""}<small>${A.owners[i]?esc(A.owners[i])+" · ":"AI · "}${A.sq[i].length} players</small></div></div><div class="num">${cr(A.purse[i])}</div></div>`).join("")}</div>
 <div class="glass"><div class="tag" style="margin-bottom:8px">Reactions</div><div class="react">${REACTIONS.map(e=>`<button class="btn" data-act="react" data-arg="${e}" aria-label="React ${e}">${e}</button>`).join("")}</div>
-<div class="note">${room.feed.length?room.feed.slice(-4).map(m=>`${esc(m.name||"Guest")} ${m.emoji}`).join(" · "):"Reactions are shared with everyone in your room (same browser only for now)."}</div></div></div></div>`;
+<div class="note">${net.room.feed.length?net.room.feed.slice(-4).map(m=>`${esc(m.name||"Guest")} ${m.emoji}`).join(" · "):"Reactions are shared with everyone in your room."}</div></div></div></div>`;
 }
-registerAction("bid",()=>bid(0));
+registerAction("bid",()=>rt.bid());
 registerAction("tab",k=>{tab=k;paint()});
-registerAction("react",e=>send({type:"react",emoji:e}));
-registerAction("play-again",()=>{A=null;auction()});
+registerAction("react",e=>rt.react(e));
+registerAction("play-again",()=>rt.reset());
+registerAction("toggle-team",k=>{k=+k;if(!openTeams)return;openTeams.has(k)?openTeams.delete(k):openTeams.add(k);paint()});

@@ -1,41 +1,39 @@
-// Room messaging for chat, presence and reactions.
-// Transport: BroadcastChannel, which syncs tabs of the SAME browser only.
-// For people on different devices, replace post()/channel setup with a WebSocket client; the rest of the app stays the same.
-import {state} from "../state.js";
-
+// WebSocket client. The server owns all room and auction state; this module mirrors it in `net.room`.
 export const REACTIONS=["❤️","😂","🔥","👍","👏"];
-export const room={code:null,people:new Map(),chat:[],feed:[]};
-const me=Math.random().toString(36).slice(2,9);
-const subs=new Set();
-let ch=null;
-const emit=()=>subs.forEach(f=>f());
-const raw=m=>{if(ch)ch.postMessage({...m,from:me,name:state.name,t:Date.now()})};
-
-function handle(m){
-  if(m.type==="ping"){raw({type:"here"});return}
-  if(m.type==="hello"||m.type==="here"){room.people.set(m.from,m.name);if(m.type==="hello")raw({type:"here"})}
-  else if(m.type==="bye")room.people.delete(m.from);
-  else if(m.type==="chat")room.chat.push(m);
-  else if(m.type==="react")room.feed=[...room.feed,m].slice(-6);
-  emit();
-}
-export function joinRoom(code){
-  if(room.code===code&&ch){room.people.set(me,state.name);raw({type:"hello"});emit();return}
-  leaveRoom();
-  Object.assign(room,{code,people:new Map([[me,state.name]]),chat:[],feed:[]});
-  if(typeof BroadcastChannel==="undefined")return;
-  ch=new BroadcastChannel("cricbid-"+code);
-  ch.onmessage=e=>handle(e.data);
-  raw({type:"hello"});emit();
-}
-export function leaveRoom(){if(ch){raw({type:"bye"});ch.close()}ch=null;room.code=null;room.people=new Map()}
-export function send(m){const msg={...m,from:me,name:state.name,t:Date.now()};if(ch)ch.postMessage(msg);handle(msg)}
+const clientId=(()=>{try{let v=sessionStorage.getItem("cb_cid");if(!v){v=crypto.randomUUID().replace(/-/g,"");sessionStorage.setItem("cb_cid",v)}return v}catch(e){return Math.random().toString(36).slice(2)+Date.now().toString(36)}})();
+export const net={connected:false,room:null,error:""};
+const subs=new Set(),emit=()=>subs.forEach(f=>f());
 export const subscribe=f=>{subs.add(f);return()=>subs.delete(f)};
-export function probeRoom(code){return new Promise(res=>{
-  if(typeof BroadcastChannel==="undefined")return res(false);
-  const t=new BroadcastChannel("cricbid-"+code);
-  const done=v=>{t.close();res(v)};
-  t.onmessage=e=>{if(e.data.type==="here")done(true)};
-  t.postMessage({type:"ping",from:me+"p",t:Date.now()});
-  setTimeout(()=>done(false),900);
-})}
+const url=import.meta.env?.VITE_WS_URL||`${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws`;
+let ws=null,tries=0;
+const store=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}};
+
+function raw(m){
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify({...m,clientId}));
+  else{net.error="Not connected to the server.";emit()}
+}
+export function connect(){
+  if(ws&&ws.readyState<2)return;
+  ws=new WebSocket(url);
+  ws.onopen=()=>{ // resume a room after a refresh or dropped connection
+    net.connected=true;tries=0;net.error="";
+    let room=null,name=null;try{room=sessionStorage.getItem("cb_room");name=localStorage.getItem("cb_name")}catch(e){}
+    if(room&&name)raw({t:"join",code:room,name});
+    emit();
+  };
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.t==="room"){net.room=m.room;store("cb_room",m.room.code)}
+    else if(m.t==="left"){net.room=null;store("cb_room",null)}
+    else if(m.t==="error"){net.error=m.msg;if(m.code==="NOROOM"){net.room=null;store("cb_room",null)}}
+    emit();
+  };
+  ws.onclose=()=>{net.connected=false;emit();setTimeout(connect,Math.min(5000,500*2**tries++))};
+}
+export const rt={
+  create:(name,mode,team)=>raw({t:"create",name,mode,team}),
+  join:(code,name)=>raw({t:"join",code,name}),
+  seat:team=>raw({t:"seat",team}),mode:mode=>raw({t:"mode",mode}),
+  start:()=>raw({t:"start"}),bid:()=>raw({t:"bid"}),reset:()=>raw({t:"reset"}),
+  chat:text=>raw({t:"chat",text}),react:emoji=>raw({t:"react",emoji}),leave:()=>raw({t:"leave"})
+};
