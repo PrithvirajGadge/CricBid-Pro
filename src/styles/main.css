@@ -104,3 +104,22 @@ body.inauc main{padding-bottom:100px}}
 .chat{height:200px;overflow:auto;padding:10px;font-size:14px;background:rgba(0,0,0,.18);border-radius:8px}.chat div{padding:3px 0}.chat small{color:var(--mu)}
 .timer.low,#tm.low{color:var(--bad)}
 @media(max-width:900px){.aucx{grid-template-columns:1fr}}
+
+/* ---- Winner announcement ---- */
+.win{margin-top:16px}
+.winhero{padding:32px 20px;text-align:center;background:radial-gradient(500px 220px at 50% -10%,rgba(255,0,0,.16),transparent 70%),var(--glass)}
+.wlist{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.wn{display:flex;flex-direction:column;align-items:center;gap:6px;animation:up .6s cubic-bezier(.2,.8,.2,1)}
+.wn .tl{width:64px;height:64px;font-size:16px;margin:0}
+.wname{font-size:clamp(24px,4vw,34px)}
+.wscore{font:800 clamp(44px,8vw,68px) Manrope;color:var(--ac);line-height:1}.wscore span{font-size:16px;color:var(--mu);font-weight:600}
+.rkw{border-bottom:1px solid var(--line)}.rkw:last-child{border-bottom:0}.rkw.me{background:rgba(255,0,0,.06);margin:0 -16px;padding:0 16px}
+.rk{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;width:100%;padding:12px 0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left;min-height:56px}
+.rk small{display:block;color:var(--mu);font-size:12px}.rn{font:800 18px Manrope;color:var(--mu)}.rs{font:800 20px Manrope}
+.cbk{padding:4px 0 14px 42px}
+.cbr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(60px,1fr) 44px 52px;gap:10px;align-items:center;padding:5px 0;font-size:13px}
+.bar{height:6px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:var(--w);background:var(--ac);border-radius:999px;animation:grow .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{width:0}}
+.pts{color:var(--mu);text-align:right}
+@media(max-width:600px){.cbk{padding-left:0}.cbr{grid-template-columns:1fr 44px 52px}.cbr .bar{grid-column:1/-1;order:3}}

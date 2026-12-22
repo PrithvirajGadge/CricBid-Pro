@@ -6,9 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "node server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test server/scoring/engine.test.js server/rooms.test.js"
   },
   "devDependencies": {
     "vite": "^8.4.4"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
   }
 }
