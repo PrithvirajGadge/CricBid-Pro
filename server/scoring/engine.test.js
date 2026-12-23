@@ -70,3 +70,12 @@ test("same input gives the same ranking (deterministic)",()=>{
   const a=computeResults(input),b=computeResults(input);
   assert.deepEqual(a.ranking,b.ranking);
 });
+
+test("with compulsory roles the squad needs are exactly those roles",()=>{
+  const roles={Batter:2,"All-rounder":1,Bowler:2};
+  const full=F(0,[E(P("a","Batter",2),3),E(P("b","Wicketkeeper",2),3),E(P("c","All-rounder",2),3),E(P("d","Bowler",2),3),E(P("e","Bowler",2),3)]);
+  const lacking=F(1,[E(P("f","Batter",2),3),E(P("g","Batter",2),3),E(P("h","Batter",2),3),E(P("i","Batter",2),3),E(P("j","Batter",2),3)]);
+  const r=computeResults({auction:{mode:"quick",lots:10,perTeam:5,roles,purse:60},franchises:[full,lacking]});
+  assert.equal(r.ranking[0].team,0);assert.equal(r.ranking[0].categories.balance,100);
+  assert.ok(r.ranking[1].categories.balance<100);
+});

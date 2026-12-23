@@ -11,7 +11,6 @@ import {registerAction} from "../ui/actions.js";
 import {REACTIONS, net, rt, subscribe} from "../services/realtime.js";
 
 let A=null,ME=-1,tick=null,tab="upcoming",unsub=null,openTeams=null,openKey=null;
-const ROLES=["Batter","Bowler","All-rounder","Wicketkeeper"];
 const TABS=[["upcoming","Upcoming sets"],["sold","Sold"],["unsold","Unsold"],["history","History"]];
 const setOf=i=>Math.floor(i/5)+1;
 const pct=t=>Math.max(0,t/A.cfg.timer*100)+"%";
@@ -27,15 +26,14 @@ function adapt(){
   if(!s){A=null;return}
   const by=id=>PLAYERS.find(p=>p.id===id);
   ME=r.me??-1;
-  A={cfg:s.cfg,pool:s.pool.map(by),i:s.i,bid:s.bid,lead:s.lead,next:s.nextBid,purse:s.purse,owners:r.seats,
+  A={cfg:s.cfg,pool:s.pool.map(by),i:s.i,bid:s.bid,lead:s.lead,next:s.nextBid,purse:s.purse,owners:r.seats,active:s.active,reasons:s.reasons,
     sq:s.squads.map(l=>l.map(x=>({p:by(x.id),price:x.price}))),unsold:s.unsold.map(by),hist:s.hist.map(h=>({...h,p:by(h.id)})),
     endAt:Date.now()+s.remaining,busy:s.phase!=="bidding",done:s.phase==="done",
     v:s.verdict?[s.verdict,s.verdict==="SOLD"?"var(--ok)":"var(--mu)"]:null};
   A.t=secs();
 }
-function canBid(p){
-  return ME>=0&&!A.busy&&A.lead!==ME&&A.purse[ME]>=A.next&&!(p.overseas&&A.sq[ME].filter(x=>x.p.overseas).length>=A.cfg.overseasMax);
-}
+const WHY={quota:"Role quota full",overseas:"Overseas limit reached",purse:"Keep purse for your squad"};
+function canBid(){return ME>=0&&!A.busy&&A.reasons[ME]===null}
 export function auction(){
   stopAuction();
   const sync=()=>{adapt();if(!A){location.hash="#lobby";return}paint()};
@@ -55,8 +53,8 @@ function myTeam(){
   if(ME<0)return '<div class="glass"><div class="tag">Spectating</div><div class="note">You are watching this auction.</div></div>';
   const sq=A.sq[ME],ov=sq.filter(x=>x.p.overseas).length;
   return `<div class="glass"><div class="tag">My team · ${tn(ME)}</div>
-<div class="kv"><span>Purse left</span><b class="num">${cr(A.purse[ME])}</b></div><div class="kv"><span>Spent</span><span class="num">${cr(A.cfg.purse-A.purse[ME])}</span></div><div class="kv"><span>Players</span><span class="num">${sq.length} · ${ov}/${A.cfg.overseasMax} overseas</span></div>
-<div class="chips" style="margin:10px 0">${ROLES.map(r=>`<span class="chip">${r} ${sq.filter(x=>x.p.role===r).length}</span>`).join("")}</div>
+<div class="kv"><span>Purse left</span><b class="num">${cr(A.purse[ME])}</b></div><div class="kv"><span>Spent</span><span class="num">${cr(A.cfg.purse-A.purse[ME])}</span></div><div class="kv"><span>Players</span><span class="num">${sq.length}/${A.cfg.perTeam} · ${ov}/${A.cfg.overseasMax} overseas</span></div>
+<div class="chips" style="margin:10px 0">${Object.entries(A.cfg.roles).map(([r,n])=>`<span class="chip">${r} ${sq.filter(x=>(x.p.role==="Wicketkeeper"&&!A.cfg.roles.Wicketkeeper?"Batter":x.p.role)===r).length}/${n}</span>`).join("")}</div>
 ${sq.length?sq.map(x=>row(x.p,cr(x.price),x.p.role)).join(""):none("No players yet. Win a bid to build your squad.")}</div>`;
 }
 function tracker(){
@@ -85,7 +83,7 @@ function paint(){
     return;
   }
   const p=A.pool[A.i],can=canBid(p);
-  const lbl=ME<0?"Watching":A.lead===ME?"You lead":(!can&&!A.busy&&A.purse[ME]>=A.next?"Overseas limit reached":"Bid "+cr(A.next));
+  const lbl=ME<0?"Watching":A.lead===ME?"You lead":can||A.busy?"Bid "+cr(A.next):(WHY[A.reasons[ME]]||"Bid "+cr(A.next));
   const s=p.stats;
   app.innerHTML=`<div class="aucx"><div class="lot glass">
 <div class="tag" style="display:flex;justify-content:space-between"><span>Lot ${A.i+1} of ${A.pool.length} · Set ${setOf(A.i)}</span><b id="tm" class="num ${A.t<=4?"low":""}" style="font-size:16px">${clock()}</b></div>
@@ -98,7 +96,7 @@ ${photoHTML(p)}
 <button class="btn ac bidbtn" ${can?"":"disabled"} data-act="bid">${lbl}</button>
 <div class="verdict ${A.v?"show":""}"><h2 class="disp" style="color:${A.v?A.v[1]:""}">${A.v?A.v[0]:""}</h2></div></div>
 <div class="side">${myTeam()}${tracker()}
-<div class="glass"><div class="tag" style="margin-bottom:4px">Franchises</div>${IPL.map((t,i)=>`<div class="fr ${A.lead===i?"lead":""}"><div class="tw">${logo(t)}<div>${t}${i===ME?" (You)":""}<small>${A.owners[i]?esc(A.owners[i])+" · ":"AI · "}${A.sq[i].length} players</small></div></div><div class="num">${cr(A.purse[i])}</div></div>`).join("")}</div>
+<div class="glass"><div class="tag" style="margin-bottom:4px">Franchises</div>${IPL.map((t,i)=>!A.active[i]?"":`<div class="fr ${A.lead===i?"lead":""}"><div class="tw">${logo(t)}<div>${t}${i===ME?" (You)":""}<small>${A.owners[i]?esc(A.owners[i])+" · ":"AI · "}${A.sq[i].length} players</small></div></div><div class="num">${cr(A.purse[i])}</div></div>`).join("")}</div>
 <div class="glass"><div class="tag" style="margin-bottom:8px">Reactions</div><div class="react">${REACTIONS.map(e=>`<button class="btn" data-act="react" data-arg="${e}" aria-label="React ${e}">${e}</button>`).join("")}</div>
 <div class="note">${net.room.feed.length?net.room.feed.slice(-4).map(m=>`${esc(m.name||"Guest")} ${m.emoji}`).join(" · "):"Reactions are shared with everyone in your room."}</div></div></div></div>`;
 }

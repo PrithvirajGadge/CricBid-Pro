@@ -57,6 +57,19 @@ public/
   teams/            logos named <team-slug>.png
 ```
 
+## Auction formats
+Every franchise must buy a fixed number of players by role. The pool holds exactly that many players for each franchise in play, in random order, and the server stops a franchise from bidding on a role it has already filled or from spending the purse it needs for its remaining slots. Formats are defined in `src/config/modes.js`.
+
+| Format | Players per team | Compulsory roles per team | Purse | Timer | Franchises (current 203 players) |
+|---|---|---|---|---|---|
+| Quick Auction | 5 | 2 Batters, 1 All-rounder, 2 Bowlers | ₹60 Cr | 10s | up to 10 (50 players) |
+| Mini Auction | 11 | 3 Batters, 1 Wicketkeeper, 3 All-rounders, 4 Bowlers | ₹100 Cr | 12s | up to 10 (110 players) |
+| Mega Auction | 15 | 4 Batters, 1 Wicketkeeper, 4 All-rounders, 6 Bowlers | ₹140 Cr | 12s | up to 10 (150 players) |
+| Marquee Rush | 3 | 1 Batter, 1 All-rounder, 1 Bowler (top-tier players only) | ₹60 Cr | 8s | up to 4 |
+
+- Wicketkeepers count as batsmen in formats without a separate keeper slot (Quick and Marquee). Marquee Rush uses only the 22 top-tier (tier 3) players, which limits it to 4 franchises.
+- The number of franchises a format can support depends on how many players the list holds for each role (`src/config/pool.js`). Claimed franchises always play; AI franchises fill the rest up to that limit. If more people have claimed franchises than the format supports, the host cannot start and is told why. Adding more players to `src/data/roster.js` raises the limits.
+
 ## Winner calculation
 When the last lot ends, the server scores every franchise out of 100, ranks them, stores the result on the room (`room.results`) and sends the same snapshot to every client. The winner screen renders that result; the browser never calculates scores.
 
@@ -81,6 +94,7 @@ npm test
 Covers the scoring engine (weights, ranking, tie-breakers, joint winners, missing data, custom rating provider) and a full two-client auction on a virtual clock that checks both clients receive identical results.
 
 ## Data notes
+- The roster holds 203 real players who have played in the IPL, across all roles and nationalities. 19 are retired legends, marked "Retired" (an `R` at the end of their line in `src/data/roster.js`). Only identity data is filled in; no statistics.
 - Player identity data is filled in. IPL statistics, previous teams, previous prices and dates of birth are empty until verified. Add them in `src/data/ipl-stats.js` (format in the file). The UI shows missing values as "—".
 - Base prices are tier-based auction defaults, not official figures.
 - Missing photos fall back to initials, and missing logos to a colour badge.

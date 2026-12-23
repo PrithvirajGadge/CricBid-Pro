@@ -28,8 +28,8 @@ function destroy(r){clearInterval(r.timer);clearTimeout(r.expire);rooms.delete(r
 function finalize(r){
   const a=r.auction,by=new Map(PLAYERS.map(p=>[p.id,p])),base=new Map(a.hist.map(h=>[h.id,h.base]));
   const franchises=IPL.map((name,team)=>({team,name,owner:list(r).find(m=>m.team===team)?.name??null,purse:a.purse[team],
-    squad:a.squads[team].map(x=>({player:by.get(x.id),price:x.price,base:base.get(x.id)}))}));
-  try{return computeResults({auction:{mode:r.mode,lots:a.cfg.lots,purse:a.cfg.purse},franchises})}
+    squad:a.squads[team].map(x=>({player:by.get(x.id),price:x.price,base:base.get(x.id)}))})).filter(f=>a.active[f.team]);
+  try{return computeResults({auction:{mode:r.mode,lots:a.cfg.lots,perTeam:a.cfg.perTeam,roles:a.cfg.roles,purse:a.cfg.purse},franchises})}
   catch(e){console.error("Scoring failed:",e);return {error:"Scoring failed"}}
 }
 function startLoop(r){
@@ -92,7 +92,14 @@ export function handle(ws,msg){
       m.team=t;return broadcast(r);
     }
     case "mode":if(r.host===id&&!r.auction&&MODES[msg.mode]){r.mode=msg.mode;broadcast(r)}return;
-    case "start":if(r.host===id&&!r.auction&&m.team!==null){r.auction=Auction.create(r.mode);startLoop(r);broadcast(r)}return;
+    case "start":{
+      if(r.host!==id||r.auction||m.team===null)return;
+      // Franchises in play: every claimed franchise, then AI franchises, up to what the player list can fill.
+      const cap=Auction.capacity(r.mode),humans=[...new Set(list(r).map(x=>x.team).filter(t=>t!==null))];
+      if(humans.length>cap)return err(ws,`${MODES[r.mode].name} supports up to ${cap} franchises with the current player list. Pick another format or ask players to leave.`);
+      const ai=IPL.map((_,t)=>t).filter(t=>!humans.includes(t)).slice(0,cap-humans.length);
+      r.auction=Auction.create(r.mode,[...humans,...ai].sort((x,y)=>x-y));startLoop(r);broadcast(r);return;
+    }
     case "reset":if(r.host===id&&r.auction?.phase==="done"){r.auction=null;r.results=null;broadcast(r)}return;
     case "bid":if(r.auction&&m.team!==null&&Auction.place(r.auction,m.team))broadcast(r);return;
     case "chat":{

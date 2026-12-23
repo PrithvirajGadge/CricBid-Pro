@@ -5,8 +5,9 @@ import {IPL} from "../data/teams.js";
 import {state} from "../state.js";
 import {registerAction} from "../ui/actions.js";
 import {app} from "../utils/dom.js";
-import {cr} from "../utils/format.js";
-function modeCards(){return Object.entries(MODES).map(([k,m])=>`<div class="mode glass"><h3>${m.name}</h3><p>${m.desc}</p><div class="tag num">${m.lots} lots · ${cr(m.purse)} · ${m.timer}s</div><button class="btn ac" data-act="pick-mode" data-arg="${k}">Play now</button></div>`).join("")}
+import {capacity} from "../config/pool.js";
+import {cr, rolesLabel} from "../utils/format.js";
+function modeCards(){return Object.entries(MODES).map(([k,m])=>`<div class="mode glass"><h3>${m.name}</h3><p>${m.desc}</p><div class="tag num">${m.perTeam} players per team · ${cr(m.purse)} · ${m.timer}s</div><div class="roles">Compulsory roles per team: ${rolesLabel(m.roles)}</div><div class="tag">${capacity(k)>=10?"All 10 franchises":"Up to "+capacity(k)+" franchises"}</div><button class="btn ac" data-act="pick-mode" data-arg="${k}">Play now</button></div>`).join("")}
 export function home(){app.innerHTML=`
 <div class="hero"><div><div class="tag">Cricket auction simulator</div><h1>Build Your <em>Dream Team.</em></h1>
 <p>Experience the thrill of cricket auctions. Compete against AI, challenge your friends and build the ultimate squad.</p>
