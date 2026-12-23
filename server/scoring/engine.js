@@ -22,13 +22,14 @@ export function createScorer({config=DEFAULT_CONFIG,ratingProvider=defaultRating
   validateConfig(config);
   const C=config,r2=x=>Math.round(x*10**C.decimals)/10**C.decimals;
   const targetSize=(lots,teams)=>Math.round(clamp(lots/teams*C.squadTarget.perFranchiseFactor,C.squadTarget.min,C.squadTarget.max));
-  const needs=t=>({bat:Math.ceil(t*C.roleShare.batting),bowl:Math.ceil(t*C.roleShare.bowling),ar:Math.ceil(t*C.roleShare.allRounder),
-    batters:Math.ceil(t*C.roleShare.pureBatters),wk:t>=5?1:0});
+  // With compulsory roles (auction.roles) the needs are exactly those roles; otherwise they are estimated from the squad size.
+  const needs=(t,roles)=>roles?{bat:(roles.Batter||0)+(roles.Wicketkeeper||0),bowl:roles.Bowler||0,ar:roles["All-rounder"]||0,batters:roles.Batter||0,wk:roles.Wicketkeeper||0}
+    :{bat:Math.ceil(t*C.roleShare.batting),bowl:Math.ceil(t*C.roleShare.bowling),ar:Math.ceil(t*C.roleShare.allRounder),batters:Math.ceil(t*C.roleShare.pureBatters),wk:t>=5?1:0};
   // Average of the best n values out of n slots; empty slots count as zero.
   const top=(vals,n)=>n<=0?0:sum([...vals].sort((a,b)=>b-a).slice(0,n))/(n*100);
 
-  function scoreFranchise(f,t){
-    const n=needs(t),basis={stats:0,tier:0,unrated:0},rated=[];
+  function scoreFranchise(f,t,roles){
+    const n=needs(t,roles),basis={stats:0,tier:0,unrated:0},rated=[];
     for(const e of f.squad){
       const r=ratingProvider(e.player,C);
       if(r.rating==null){basis.unrated++;continue}
@@ -39,7 +40,8 @@ export function createScorer({config=DEFAULT_CONFIG,ratingProvider=defaultRating
     raw.batting=top(eff(C.battingFactor),n.bat)*100;
     raw.bowling=top(eff(C.bowlingFactor),n.bowl)*100;
     raw.allRounder=top(rated.filter(e=>e.player.role==="All-rounder").map(e=>e.rating),n.ar)*100;
-    const have=role=>rated.filter(e=>e.player.role===role).length;
+    const slot=p=>roles&&!roles.Wicketkeeper&&p.role==="Wicketkeeper"?"Batter":p.role;
+    const have=role=>rated.filter(e=>slot(e.player)===role).length;
     const parts=[["Batter",n.batters],["Bowler",n.bowl],["All-rounder",n.ar],["Wicketkeeper",n.wk]].filter(([,k])=>k>0).map(([role,k])=>clamp(have(role)/k));
     raw.balance=sum(parts)/parts.length*100;
     const q=top(rated.map(e=>e.rating),t)*100;
@@ -55,9 +57,9 @@ export function createScorer({config=DEFAULT_CONFIG,ratingProvider=defaultRating
   }
 
   function compute({auction,franchises}){
-    const t=targetSize(auction.lots,franchises.length);
+    const t=auction.perTeam??targetSize(auction.lots,franchises.length);
     const rows=franchises.map(f=>({team:f.team,name:f.name,owner:f.owner??null,isAI:f.owner==null,players:f.squad.length,
-      spent:r2(sum(f.squad.map(e=>e.price))),purseLeft:r2(f.purse),...scoreFranchise(f,t)}));
+      spent:r2(sum(f.squad.map(e=>e.price))),purseLeft:r2(f.purse),...scoreFranchise(f,t,auction.roles)}));
     const key=r=>[r.total,...C.tieBreakers.map(k=>r.categories[k])];
     const cmp=(a,b)=>{const x=key(a),y=key(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return y[i]-x[i];return 0};
     rows.sort((a,b)=>cmp(a,b)||a.team-b.team);

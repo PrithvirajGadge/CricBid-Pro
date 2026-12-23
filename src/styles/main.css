@@ -123,3 +123,21 @@ body.inauc main{padding-bottom:100px}}
 @keyframes grow{from{width:0}}
 .pts{color:var(--mu);text-align:right}
 @media(max-width:600px){.cbk{padding-left:0}.cbr{grid-template-columns:1fr 44px 52px}.cbr .bar{grid-column:1/-1;order:3}}
+
+/* ---- Format cards and lobby ---- */
+.mcards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mcards.two{grid-template-columns:1fr 1fr}.mcards.one{grid-template-columns:1fr}
+.mc{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border-radius:12px;background:var(--glass);border:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,background .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+div.mc{cursor:default}button.mc:hover{transform:translateY(-2px)}
+.mc.sel{border-color:var(--ac);background:rgba(255,0,0,.08);box-shadow:inset 0 0 0 1px var(--ac)}
+.mc b{font:700 15px Manrope}.mc p{margin:0;font-size:12.5px;color:var(--mu);line-height:1.45}.mc .roles{font-size:12px;line-height:1.4}
+.roles{font-size:12px;color:var(--tx);margin:4px 0 6px;line-height:1.4}
+.lobby.out{grid-template-columns:2fr 1fr}
+.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;min-height:96px;border-radius:12px;background:var(--glass);border:1px solid var(--line);color:inherit;font:inherit;text-align:left;font-size:13px}
+.tcard .tl{margin:0}.tcard .st{font-size:12px;color:var(--mu)}
+button.tcard{cursor:pointer;transition:border-color .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}button.tcard:hover{border-color:var(--ac);transform:translateY(-2px)}button.tcard .st{color:var(--ac);font-weight:700}
+.tcard.me{border-color:var(--ac);background:rgba(255,0,0,.08)}.tcard.me .st{color:var(--tx);font-weight:700}.tcard.taken{opacity:.65}
+.av{width:34px;height:34px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;font:700 13px Manrope;flex:none}
+@media(max-width:1100px){.mcards{grid-template-columns:repeat(2,1fr)}.tgrid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.lobby.out{grid-template-columns:1fr}.mcards.two{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.mcards,.mcards.two{grid-template-columns:1fr}.tgrid{grid-template-columns:repeat(2,1fr)}}
