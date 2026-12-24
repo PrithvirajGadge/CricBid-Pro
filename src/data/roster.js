@@ -1,7 +1,7 @@
 // name|role|nationality|bat|bowl|tier[|R]  (tier = curator auction ranking 1-3, NOT a statistic; R = retired from the IPL)
 export const RAW=`Virat Kohli|Batter|India|R|RM|3
 Rohit Sharma|Batter|India|R|OB|3
-MS Dhoni|Wicketkeeper|India|R|-|3
+MS Dhoni|Wicketkeeper|India|R|-|3|R
 Jasprit Bumrah|Bowler|India|R|RF|3
 Hardik Pandya|All-rounder|India|R|RFM|3
 Suryakumar Yadav|Batter|India|R|-|3

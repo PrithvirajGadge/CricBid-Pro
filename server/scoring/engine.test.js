@@ -79,3 +79,17 @@ test("with compulsory roles the squad needs are exactly those roles",()=>{
   assert.equal(r.ranking[0].team,0);assert.equal(r.ranking[0].categories.balance,100);
   assert.ok(r.ranking[1].categories.balance<100);
 });
+
+test("statistics without a matches column still work: bowlers use bowling innings, experience uses innings",()=>{
+  const bowler=P("b","Bowler",1,{verified:true,stats:{bowlingInnings:150,wickets:180,economy:7,innings:20}});
+  const r=computeResults({auction:A,franchises:[F(0,[E(bowler,5)])]});
+  assert.equal(r.dataQuality.fromStats,1);
+  assert.equal(r.ranking[0].experience,"stats");
+  assert.ok(r.ranking[0].categories.bowling>0);
+});
+test("an all-rounder's batting and bowling use their own statistics",()=>{
+  const ar=P("ar","All-rounder",1,{verified:true,stats:{average:40,strikeRate:150,bowlingInnings:50,wickets:60,economy:7.5}});
+  const s=createScorer();
+  const out=s.compute({auction:{mode:"x",lots:10,perTeam:3,roles:{Batter:1,"All-rounder":1,Bowler:1},purse:100},franchises:[F(0,[E(ar,5)])]});
+  assert.ok(out.ranking[0].categories.batting>0&&out.ranking[0].categories.bowling>0);
+});

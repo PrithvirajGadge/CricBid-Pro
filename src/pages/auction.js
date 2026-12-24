@@ -91,7 +91,7 @@ function paint(){
 ${photoHTML(p)}
 <div><h2 class="disp">${p.displayName}</h2><div class="tag" style="margin-top:2px">${p.role} · ${p.nationality}${p.overseas?" · Overseas":""}</div></div>
 <div><div class="kv"><span>Batting</span><span>${p.battingStyle}</span></div><div class="kv"><span>Bowling</span><span style="text-align:right">${p.bowlingStyle}</span></div></div>
-<div><div class="tag" style="margin-bottom:6px">IPL career</div><div class="sg">${[["Matches",s.matches],["Runs",s.runs],["Average",s.average],["Strike rate",s.strikeRate],["Wickets",s.wickets],["Economy",s.economy]].map(([l,v])=>`<div><b class="num">${dash(v)}</b><span>${l}</span></div>`).join("")}</div></div>
+<div><div class="tag" style="margin-bottom:6px">IPL career</div><div class="sg">${[["Bat innings",s.innings],["Runs",s.runs],["Average",s.average],["Strike rate",s.strikeRate],["Wickets",s.wickets],["Economy",s.economy]].map(([l,v])=>`<div><b class="num">${dash(v)}</b><span>${l}</span></div>`).join("")}</div></div>
 <div class="lotbid"><div class="tag">${A.lead===null?"Base price":"Current bid"}</div><div class="bid num">${cr(A.bid)}</div><div class="tag">${A.lead===null?"No bids yet":"Leading: "+tn(A.lead)}</div></div>
 <button class="btn ac bidbtn" ${can?"":"disabled"} data-act="bid">${lbl}</button>
 <div class="verdict ${A.v?"show":""}"><h2 class="disp" style="color:${A.v?A.v[1]:""}">${A.v?A.v[0]:""}</h2></div></div>
