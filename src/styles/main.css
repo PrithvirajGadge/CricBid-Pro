@@ -10,7 +10,7 @@ h1,h2,h3,.disp{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em;margin
 .card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 nav{position:sticky;top:0;z-index:20;max-width:1200px;margin:0 auto;padding:10px 20px}
 nav .bar{display:flex;align-items:center;gap:4px;padding:6px 12px}
-.logo{font:800 18px Manrope;margin-right:auto}.logo b{color:var(--ac)}
+.logo{font:800 26px/1.2 Manrope;margin-right:auto}.logo b{color:var(--ac)}
 nav a.l{padding:6px 12px;color:var(--mu);border-radius:6px;font-size:14px}nav a.l:hover,nav a.l.on{color:var(--tx);background:rgba(255,255,255,.06)}
 .btn{font:600 14px Inter;border:1px solid var(--line);background:var(--glass);color:var(--tx);padding:9px 16px;border-radius:8px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .25s}.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 55%);pointer-events:none}
 .btn:hover{background:rgba(255,255,255,.1);transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.3)}.btn:active{transform:scale(.95);transition-duration:.1s}.btn:disabled:hover{transform:none;box-shadow:none}
@@ -141,3 +141,7 @@ button.tcard{cursor:pointer;transition:border-color .2s,transform .3s cubic-bezi
 @media(max-width:1100px){.mcards{grid-template-columns:repeat(2,1fr)}.tgrid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.lobby.out{grid-template-columns:1fr}.mcards.two{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.mcards,.mcards.two{grid-template-columns:1fr}.tgrid{grid-template-columns:repeat(2,1fr)}}
+
+/* ---- Top bar height ---- */
+nav .bar{min-height:60px}
+@media(max-width:900px){.logo{font-size:24px}nav .bar{min-height:56px}}

@@ -39,7 +39,8 @@ test("results are computed once at the end, stored on the room and identical for
   assert.equal(a.last.auction.pool.length,50,"Quick auction: 5 players x 10 teams");
   assert.deepEqual(ra.ranking.map(r=>r.rank).slice(0,1),[1]);
   assert.ok(ra.ranking.every((r,i,all)=>i===0||all[i-1].total>=r.total),"sorted by score");
-  assert.ok(ra.dataQuality.fromTier>0&&ra.dataQuality.fromStats===0,"tier fallback is reported");
+  assert.ok(ra.dataQuality.fromStats>0,"supplied statistics are used and reported");
+  assert.equal(ra.dataQuality.fromStats+ra.dataQuality.fromTier+ra.dataQuality.unrated,ra.dataQuality.players);
   assert.equal(ra.ranking.find(r=>r.team===5).owner,"Asha");
   assert.equal(ra.ranking.find(r=>r.team===0).owner,"Ben");
   // calling a tick again must not recompute

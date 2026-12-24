@@ -35,19 +35,21 @@ export function createScorer({config=DEFAULT_CONFIG,ratingProvider=defaultRating
       if(r.rating==null){basis.unrated++;continue}
       basis[r.basis]++;rated.push({...e,rating:r.rating});
     }
-    const eff=fac=>rated.map(e=>e.rating*(fac[e.player.role]??0));
+    const eff=(fac,key)=>rated.map(e=>(e[key]??e.rating)*(fac[e.player.role]??0)); // role-specific rating when the provider has one
     const raw={};
-    raw.batting=top(eff(C.battingFactor),n.bat)*100;
-    raw.bowling=top(eff(C.bowlingFactor),n.bowl)*100;
+    raw.batting=top(eff(C.battingFactor,"batting"),n.bat)*100;
+    raw.bowling=top(eff(C.bowlingFactor,"bowling"),n.bowl)*100;
     raw.allRounder=top(rated.filter(e=>e.player.role==="All-rounder").map(e=>e.rating),n.ar)*100;
     const slot=p=>roles&&!roles.Wicketkeeper&&p.role==="Wicketkeeper"?"Batter":p.role;
     const have=role=>rated.filter(e=>slot(e.player)===role).length;
     const parts=[["Batter",n.batters],["Bowler",n.bowl],["All-rounder",n.ar],["Wicketkeeper",n.wk]].filter(([,k])=>k>0).map(([role,k])=>clamp(have(role)/k));
     raw.balance=sum(parts)/parts.length*100;
     const q=top(rated.map(e=>e.rating),t)*100;
-    const withM=rated.filter(e=>e.player.verified&&e.player.stats?.matches!=null);
+    // Experience = matches played; when only innings are known (as in the supplied data) the larger innings count is used.
+    const games=e=>e.player.stats?.matches??(Math.max(e.player.stats?.innings??0,e.player.stats?.bowlingInnings??0)||null);
+    const withM=rated.filter(e=>e.player.verified&&games(e)!=null);
     const expKnown=rated.length>0&&withM.length===rated.length;
-    const exp=expKnown?sum(withM.map(e=>clamp(e.player.stats.matches/C.experienceMatchesCap)).sort((a,b)=>b-a).slice(0,t))/t*100:null;
+    const exp=expKnown?sum(withM.map(e=>clamp(games(e)/C.experienceMatchesCap)).sort((a,b)=>b-a).slice(0,t))/t*100:null;
     raw.quality=expKnown?0.5*q+0.5*exp:q;
     const paid=sum(rated.map(e=>e.price)),fair=sum(rated.map(e=>(e.base??0)*(C.fairValueMultiplier[e.player.tier]??1)));
     raw.efficiency=paid>0?clamp(fair/paid,0,C.efficiencyCap)/C.efficiencyCap*100:0;
@@ -75,7 +77,7 @@ export function createScorer({config=DEFAULT_CONFIG,ratingProvider=defaultRating
     if(dq.fromTier)notes.push(`${dq.fromTier} of ${dq.players} purchased players were rated from curator tiers because verified IPL statistics are not available. These tiers are rankings, not statistics.`);
     if(dq.fromStats)notes.push(`${dq.fromStats} players were rated from verified statistics.`);
     if(dq.unrated)notes.push(`${dq.unrated} players had no usable rating and were left out of the scoring.`);
-    if(rows.some(r=>r.players&&r.experience==="unavailable"))notes.push("Experience (matches played) is unavailable for some squads, so quality uses player ratings only.");
+    if(rows.some(r=>r.players&&r.experience==="unavailable"))notes.push("Experience (matches or innings played) is unavailable for some squads, so quality uses player ratings only.");
     if(!winners.length)notes.push("No winner: no franchise bought a rated player.");
     if(winners.length>1)notes.push("Joint winners: every tie-breaker was equal.");
     return {version:1,computedAt:new Date().toISOString(),mode:auction.mode,squadTarget:t,weights:C.weights,tieBreakers:C.tieBreakers,

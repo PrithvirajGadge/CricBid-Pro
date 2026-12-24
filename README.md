@@ -84,7 +84,7 @@ When the last lot ends, the server scores every franchise out of 100, ranks them
 
 - Expected squad size scales with the auction size, so small auctions are not unfairly punished. Empty slots score zero.
 - Ties are broken by Batting, Bowling, All-rounder, Balance, Quality, then Efficiency. If every value is equal, franchises share the rank and are joint winners. If nobody bought a rated player there is no winner.
-- **Missing statistics:** a player is rated from statistics only if the record is marked verified and has the needed numbers (`src/data/ipl-stats.js`). Otherwise the engine uses the curator tier (3, 2 or 1) from `src/data/roster.js`. Tiers are rankings, not statistics, and the results screen says how many players were rated each way.
+- **Ratings:** a player is rated from statistics when the record has a source and the needed numbers (`src/data/ipl-stats.js`): batters from average and strike rate, bowlers from wickets per bowling innings and economy, all-rounders use their batting rating for batting strength and their bowling rating for bowling strength. Players without usable numbers fall back to the curator tier (3, 2 or 1). The results screen says how many players were rated each way. Experience uses innings played, because the supplied file has no matches column.
 - **Configuration:** weights, rating tiers, role factors, tie-breakers and squad sizing live in `server/scoring/config.js`. The engine (`server/scoring/engine.js`) is pure and takes a rating provider, so ratings can later come from a database: `createScorer({config, ratingProvider})`.
 
 ## Tests
@@ -94,10 +94,13 @@ npm test
 Covers the scoring engine (weights, ranking, tie-breakers, joint winners, missing data, custom rating provider) and a full two-client auction on a virtual clock that checks both clients receive identical results.
 
 ## Data notes
-- The roster holds 203 real players who have played in the IPL, across all roles and nationalities. 19 are retired legends, marked "Retired" (an `R` at the end of their line in `src/data/roster.js`). Only identity data is filled in; no statistics.
-- Player identity data is filled in. IPL statistics, previous teams, previous prices and dates of birth are empty until verified. Add them in `src/data/ipl-stats.js` (format in the file). The UI shows missing values as "—".
-- Base prices are tier-based auction defaults, not official figures.
-- Missing photos fall back to initials, and missing logos to a colour badge.
+- The roster holds 203 real players who have played in the IPL. 20 are retired and marked "Retired" (an `R` at the end of the line in `src/data/roster.js`; MS Dhoni is marked retired because the supplied statistics file says so).
+- **IPL statistics** come from `IPL_PLAYER_STATS.pdf`, supplied by the project owner, and are in `src/data/ipl-stats.js` for 202 players (Aaron Hardie has no data). They were imported as given and **not independently checked**; the profile says so. Innings, runs, average, strike rate, highest score, hundreds, fifties, fours, sixes, wickets, economy, bowling average, bowling strike rate and 3, 4 and 5-wicket hauls are included.
+- The file has no matches column, so `matches` stays empty. Batting innings are shown instead. "Best wkts" is only the best wickets in an innings, so full best figures are unavailable.
+- Previous teams are every franchise a player appeared for from 2008 to 2025, taken from the season tables. The source labels Deccan Chargers seasons (to 2012) as Sunrisers Hyderabad and Gujarat Lions seasons (2016, 2017) as Gujarat Titans; they are shown under their real names.
+- Dates of birth and previous auction prices are still empty.
+- Base prices are tier-based auction defaults, not official figures. Tiers are a curator ranking, not a statistic.
+- Missing photos fall back to initials, and missing logos to a colour badge with the team abbreviation.
 
 ## Limitations
 - Rooms live in server memory: a restart ends all rooms, and one server instance only.
