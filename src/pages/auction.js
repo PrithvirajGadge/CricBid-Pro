@@ -67,6 +67,12 @@ function tracker(){
   else h=A.hist.length?[...A.hist].reverse().map(x=>row(x.p,`${cr(x.base)} → ${cr(x.price)}`,`Lot ${x.lot} · ${tn(x.team)}`)).join(""):none("History appears as players are sold.");
   return `<div class="glass"><div class="tabsx">${TABS.map(([k,l])=>`<button class="btn ${tab===k?"on":""}" data-act="tab" data-arg="${k}">${l}</button>`).join("")}</div>${h}</div>`;
 }
+// Four career stats per player, matched to the role: batting for batters and keepers, bowling for bowlers, both for all-rounders.
+const BATTING=s=>[["Runs",s.runs,"#FFB020"],["Average",s.average,"#27C88A"],["Strike rate",s.strikeRate,"#38BDF8"],["Highest",s.highestScore,"#F472B6"]];
+const BOWLING=s=>[["Wickets",s.wickets,"#FF6B6B"],["Economy",s.economy,"#FACC15"],["Bowl avg",s.bowlingAverage,"#34D399"],["Best wkts",s.bestWickets,"#22D3EE"]];
+const statCells=p=>p.role==="Bowler"?BOWLING(p.stats):p.role==="All-rounder"?[...BATTING(p.stats).filter((_,i)=>i===0||i===2),...BOWLING(p.stats).slice(0,2)]:BATTING(p.stats);
+const statTitle=p=>p.role==="Bowler"?"bowling":p.role==="All-rounder"?"batting and bowling":"batting";
+
 function paint(){
   if(location.hash!=="#auction")return;
   if(A.done){
@@ -91,7 +97,7 @@ function paint(){
 ${photoHTML(p)}
 <div><h2 class="disp">${p.displayName}</h2><div class="tag" style="margin-top:2px">${p.role} · ${p.nationality}${p.overseas?" · Overseas":""}</div></div>
 <div><div class="kv"><span>Batting</span><span>${p.battingStyle}</span></div><div class="kv"><span>Bowling</span><span style="text-align:right">${p.bowlingStyle}</span></div></div>
-<div><div class="tag" style="margin-bottom:6px">IPL career</div><div class="sg">${[["Bat innings",s.innings],["Runs",s.runs],["Average",s.average],["Strike rate",s.strikeRate],["Wickets",s.wickets],["Economy",s.economy]].map(([l,v])=>`<div><b class="num">${dash(v)}</b><span>${l}</span></div>`).join("")}</div></div>
+<div><div class="tag" style="margin-bottom:6px">IPL career · ${statTitle(p)}</div><div class="sg">${statCells(p).map(([l,v,c])=>`<div><b class="num" style="color:${c}">${dash(v)}</b><span>${l}</span></div>`).join("")}</div></div>
 <div class="lotbid"><div class="tag">${A.lead===null?"Base price":"Current bid"}</div><div class="bid num">${cr(A.bid)}</div><div class="tag">${A.lead===null?"No bids yet":"Leading: "+tn(A.lead)}</div></div>
 <button class="btn ac bidbtn" ${can?"":"disabled"} data-act="bid">${lbl}</button>
 <div class="verdict ${A.v?"show":""}"><h2 class="disp" style="color:${A.v?A.v[1]:""}">${A.v?A.v[0]:""}</h2></div></div>

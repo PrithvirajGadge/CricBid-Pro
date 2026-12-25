@@ -58,14 +58,14 @@ public/
 ```
 
 ## Auction formats
-Every franchise must buy a fixed number of players by role. The pool holds exactly that many players for each franchise in play, in random order, and the server stops a franchise from bidding on a role it has already filled or from spending the purse it needs for its remaining slots. Formats are defined in `src/config/modes.js`.
+Every franchise must buy a fixed number of players by role. The pool holds exactly that many players for each franchise in play, in random order, and the server stops a franchise from bidding on a role it has already filled or from spending the purse it needs for its remaining slots. Formats are defined in `src/config/modes.js`. Purses were set from simulated all-AI auctions so that an average squad uses roughly 60 to 65 percent of the purse, which leaves room for a few expensive stars.
 
 | Format | Players per team | Compulsory roles per team | Purse | Timer | Franchises (current 203 players) |
 |---|---|---|---|---|---|
-| Quick Auction | 5 | 2 Batters, 1 All-rounder, 2 Bowlers | ₹60 Cr | 10s | up to 10 (50 players) |
-| Mini Auction | 11 | 3 Batters, 1 Wicketkeeper, 3 All-rounders, 4 Bowlers | ₹100 Cr | 12s | up to 10 (110 players) |
-| Mega Auction | 15 | 4 Batters, 1 Wicketkeeper, 4 All-rounders, 6 Bowlers | ₹140 Cr | 12s | up to 10 (150 players) |
-| Marquee Rush | 3 | 1 Batter, 1 All-rounder, 1 Bowler (top-tier players only) | ₹60 Cr | 8s | up to 4 |
+| Quick Auction | 5 | 2 Batters, 1 All-rounder, 2 Bowlers | ₹25 Cr | 10s | up to 10 (50 players) |
+| Mini Auction | 11 | 3 Batters, 1 Wicketkeeper, 3 All-rounders, 4 Bowlers | ₹50 Cr | 12s | up to 10 (110 players) |
+| Mega Auction | 15 | 4 Batters, 1 Wicketkeeper, 4 All-rounders, 6 Bowlers | ₹75 Cr | 12s | up to 10 (150 players) |
+| Marquee Rush | 3 | 1 Batter, 1 All-rounder, 1 Bowler (top-tier players only) | ₹35 Cr | 8s | up to 4 |
 
 - Wicketkeepers count as batsmen in formats without a separate keeper slot (Quick and Marquee). Marquee Rush uses only the 22 top-tier (tier 3) players, which limits it to 4 franchises.
 - The number of franchises a format can support depends on how many players the list holds for each role (`src/config/pool.js`). Claimed franchises always play; AI franchises fill the rest up to that limit. If more people have claimed franchises than the format supports, the host cannot start and is told why. Adding more players to `src/data/roster.js` raises the limits.
